@@ -1580,7 +1580,8 @@ function renderDots() {
     // 交流/暂态下用平均功率（避免瞬时功率随波形闪烁），稳态用瞬时值
     const s = sim.t > 0 ? sim.rms[c.id] : null;
     const P = s ? Math.abs(s.p) : (r ? Math.abs(r.P) : 0);
-    const b = clamp(P / Math.max(0.01, c.params.ratedP), 0, 1.6);
+    // 平方根映射（v1.13）：低功率也能看出亮度，符合人眼对光的非线性感知
+    const b = clamp(Math.sqrt(P / Math.max(0.01, c.params.ratedP)), 0, 1.6);
     glow.setAttribute('opacity', (b * 1.0).toFixed(3));
     const circle = g.querySelectorAll('circle')[1];
     if (circle) circle.setAttribute('fill', `rgba(253,230,138,${clamp(b, 0, 1)})`);
@@ -2069,7 +2070,7 @@ function renderPanel() {
 
   const d = DEFS[c.type];
   let html = `<div style="font-size:13px;font-weight:600;margin-bottom:9px">${d.name}
-    <span style="color:#9aa8bd;font-weight:400;font-size:11px">${c.label ? c.label + ' · ' : ''}#${c.id.slice(1)}</span></div>`;
+    <span style="color:#9aa8bd;font-weight:400;font-size:11px">${c.label || '#' + c.id.slice(1)}</span></div>`;
 
   // 十字节点四向对称、旋转无意义，不显示旋转/复制；T/L/一字需要旋转改朝向（v1.10 修复）
   if (c.type === 'junc') {
@@ -2487,7 +2488,7 @@ function renderTable() {
     const d = DEFS[c.type];
     if (c.type.startsWith('junc')) return '';   // 导线节点家族不进读数表
     const r = state.result ? state.result.compCurrent[c.id] : null;
-    const label = d.name + '#' + c.id.slice(1);
+    const label = d.name + ' ' + (c.label || '#' + c.id.slice(1));
     if (!r) return `<tr><td>${label}</td><td>—</td><td>—</td><td>—</td></tr>`;
     // 滑动变阻器：两段各占一行，看不出接入的是哪一段时两段都有用
     if (r.rap !== undefined) {
@@ -2556,7 +2557,7 @@ function renderDiag() {
     const s = sim.t > 0 ? sim.rms[c.id] : null;
     const P = s ? Math.abs(s.p) : Math.abs(r.P);
     if (P > c.params.ratedP * 1.2) {
-      items.push({ t: 'err', m: `⚠ 小灯泡#${c.id.slice(1)} 实际功率 ${fmt(P)} W 超过额定 ${c.params.ratedP} W，可能烧坏。` });
+      items.push({ t: 'err', m: `⚠ 小灯泡 ${c.label || '#' + c.id.slice(1)} 实际功率 ${fmt(P)} W 超过额定 ${c.params.ratedP} W，可能烧坏。` });
     }
   });
 
@@ -2564,7 +2565,7 @@ function renderDiag() {
     if (c.type !== 'voltmeter' && c.type !== 'idealVoltmeter') return;
     const r = state.result && state.result.compCurrent[c.id];
     if (r && Math.abs(r.I) < 1e-9 && Math.abs(r.U) < 1e-9) {
-      items.push({ t: 'info', m: `电压表#${c.id.slice(1)} 读数为 0，检查是否并联在被测元件两端。` });
+      items.push({ t: 'info', m: `电压表 ${c.label || '#' + c.id.slice(1)} 读数为 0，检查是否并联在被测元件两端。` });
     }
   });
 
@@ -2587,7 +2588,7 @@ function renderDiag() {
     if (Math.abs(r.I) > c.params.Ig * 1.05) {
       const uA = Math.abs(r.I) * 1e6;
       const cur = uA >= 1000 ? fmt(uA / 1000) + ' mA' : fmt(uA) + ' μA';
-      items.push({ t: 'err', m: `⚠ 灵敏电流计#${c.id.slice(1)} 电流 ${cur} 超过满偏 ${fmt(c.params.Ig * 1e6)} μA，指针可能打坏。` });
+      items.push({ t: 'err', m: `⚠ 灵敏电流计 ${c.label || '#' + c.id.slice(1)} 电流 ${cur} 超过满偏 ${fmt(c.params.Ig * 1e6)} μA，指针可能打坏。` });
     }
   });
 
