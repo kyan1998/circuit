@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="kk">
-<title>电路可视化 · v1.14 演示 · 作者 kk</title>
+<title>电路可视化 · v1.15 演示 · 作者 kk</title>
 <style>
   :root{
     --bg:#eef1f6; --panel:#ffffff; --line:#dde4ee; --text:#1b2536; --muted:#6b7a90;
@@ -193,6 +193,7 @@
    .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:60;}
    .modal-backdrop.open{display:flex;}
    .modal{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.28);width:min(900px,94vw);max-height:92vh;overflow:auto;padding:14px 18px;}
+   #expModal .modal{width:min(1400px,96vw);}
    .tool-tabs{display:flex;gap:8px;margin-bottom:10px;}
    .tool-tabs .btn.active{border-color:var(--accent);color:var(--accent);font-weight:600;}
    .tool-ui{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;}
@@ -246,7 +247,7 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><h1>电路可视化</h1><span>v1.14 · by kk</span></div>
+    <div class="brand"><h1>电路可视化</h1><span>v1.15 · by kk</span></div>
     <div class="spacer"></div>
     <div class="btn-group">
     <div class="sep"></div>
@@ -414,25 +415,17 @@
       </div>
 
       <div class="modal-backdrop" id="expModal">
-        <div class="modal" style="width:min(1080px,96vw)">
+        <div class="modal" style="width:min(1400px,96vw)">
           <div style="display:flex;align-items:center;justify-content:space-between">
-            <h2 style="margin:0;font-size:16px">实验数据（伏安法采点与拟合）</h2>
+            <h2 style="margin:0;font-size:16px">实验数据（采集与拟合）</h2>
             <button class="btn" id="expClose">关闭</button>
           </div>
           <div style="display:flex;gap:16px;margin-top:10px;flex-wrap:wrap">
             <div style="flex:1;min-width:340px">
               <div class="tool-ui">
-                <span style="font-size:12px;color:#6b7a90">实验类型：</span>
-                <select id="expMode" style="flex:1;padding:4px 6px;border:1px solid var(--line);border-radius:8px;font-family:inherit">
-                  <option value="bulb">伏安特性曲线（U-I）</option>
-                  <option value="resistor">测电阻（拟合 R = U/I）</option>
-                  <option value="emf">测电源电动势和内阻（U = E − rI）</option>
-                </select>
-              </div>
-              <div class="tool-ui">
-                <span style="font-size:12px;color:#6b7a90">电压源：</span>
+                <span style="font-size:12px;color:#6b7a90">元件①：</span>
                 <select id="expUSrc" style="flex:1;padding:4px 6px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:12px"></select>
-                <span style="font-size:12px;color:#6b7a90">电流源：</span>
+                <span style="font-size:12px;color:#6b7a90">元件②：</span>
                 <select id="expISrc" style="flex:1;padding:4px 6px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:12px"></select>
               </div>
               <div class="tool-ui" style="flex-wrap:wrap">
@@ -527,12 +520,7 @@
         <div id="propPanel"><div class="empty">点击画布上的元件</div></div>
       </section>
       <section>
-        <h3>实验数据（伏安法）</h3>
-        <select id="sideExpMode" style="width:100%;padding:4px 6px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:12px">
-          <option value="bulb">伏安特性曲线（U-I）</option>
-          <option value="resistor">测电阻（拟合 R）</option>
-          <option value="emf">测电源 E、r</option>
-        </select>
+        <h3>实验数据（采集与拟合）</h3>
         <select id="sideExpUSrc" style="width:100%;padding:4px 6px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:12px;margin-top:4px"></select>
         <select id="sideExpISrc" style="width:100%;padding:4px 6px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:12px;margin-top:4px"></select>
         <div style="display:flex;gap:4px;margin-top:4px;align-items:center">
@@ -4155,7 +4143,7 @@ window.addEventListener('keydown', e => {
    7.95 实验数据（v1.8）：伏安法采点 → U-I 描点 → 最小二乘拟合
    三种模式：伏安特性曲线（不拟合）/ 测电阻（过原点拟合 R）/ 测电源 E、r（U=E−rI）
    ============================================================ */
-const EXP_KEY = 'circuit-exp-data-v1';
+const EXP_KEY = 'circuit-exp-data-v2';
 let expRows = [];          // { u, i, label, t }
 let expSelRow = -1;
 function expLoad() {
@@ -4164,7 +4152,6 @@ function expLoad() {
   expSelRow = -1;
 }
 function expSave() { try { localStorage.setItem(EXP_KEY, JSON.stringify(expRows)); } catch (e) {} }
-function expMode() { return $('#expMode') ? $('#expMode').value : 'bulb'; }
 /* ---- 坐标轴变换与通用线性拟合（v1.13） ---- */
 const EXP_TRANS = {
   none: v => v,
@@ -4244,109 +4231,94 @@ function rebuildExpSrc() {
   if (i && si) { si.value = i.value; if (i.value) expSrcI = i.value; }
 }
 let expSrcU = '', expSrcI = '';
-function expSyncSrc() {
-  const u = ($('#expUSrc') || {}).value || ($('#sideExpUSrc') || {}).value || '';
-  const i = ($('#expISrc') || {}).value || ($('#sideExpISrc') || {}).value || '';
+function expSyncSrc(from) {
+  // 以实际改动的下拉为准：主下拉已有值时，侧栏选择不能被覆盖回去
+  const u = (from === '#expUSrc' || from === '#sideExpUSrc')
+    ? ($(from) || {}).value || ''
+    : (($('#expUSrc') || {}).value || ($('#sideExpUSrc') || {}).value || '');
+  const i = (from === '#expISrc' || from === '#sideExpISrc')
+    ? ($(from) || {}).value || ''
+    : (($('#expISrc') || {}).value || ($('#sideExpISrc') || {}).value || '');
   expSrcU = u; expSrcI = i;
   ['#expUSrc', '#sideExpUSrc'].forEach(s2 => { const e = $(s2); if (e) e.value = u; });
   ['#expISrc', '#sideExpISrc'].forEach(s2 => { const e = $(s2); if (e) e.value = i; });
 }
-// 读取一个数据源：电表读对应量；电阻箱只读其电阻值（Ω），不换算
-function expRead(c, want) {
+// 读取一个数据源：按元件类型决定写入 U / I / R箱 列，不再按槽位位置固定
+function expRead(c) {
   if (!c) return null;
-  if (c.type === 'resbox') return { val: Math.max(0, Number(c.params.R) || 0), rbox: Math.max(0, Number(c.params.R) || 0) };
+  if (c.type === 'resbox') {
+    const R = Math.max(0, Number(c.params.R) || 0);
+    return { kind: 'rbox', val: R };
+  }
   const r = state.result && state.result.compCurrent[c.id];
   if (!r) return null;
   const isVolt = c.type === 'voltmeter' || c.type === 'idealVoltmeter';
-  return { val: Math.abs(isVolt ? r.U : r.I), rbox: null };
+  return { kind: isVolt ? 'u' : 'i', val: Math.abs(isVolt ? r.U : r.I) };
 }
 function expCapture() {
   expSyncSrc();
-  if (!expSrcU || !expSrcI) { toast('请先在「电压源 / 电流源」下拉中选定两块电表（或电阻箱）'); return; }
+  if (!expSrcU || !expSrcI) { toast('请先在「元件① / 元件②」下拉中选定两块电表（或电阻箱）'); return; }
   const cu = state.components.find(x => x.id === expSrcU);
   const ci = state.components.find(x => x.id === expSrcI);
   if (!cu || !ci) { toast('选定的电表已不在电路中，请重新选择'); return; }
   if (!sim.playing) { if (sim.t > 0) solve(sim.t, sim.dt, true); else solve(); }
-  const ru = expRead(cu, 'u'), ri = expRead(ci, 'i');
-  if (!ru || !ri) { toast('还没有解算结果——先接好电路'); return; }
-  const u = ru.val, i = ri.val;
-  if (u < 1e-9 && i < 1e-9) { toast('两块表读数全为 0——检查电源/开关，交流电路先开「▶ 暂态仿真」'); return; }
-  const rbox = ru.rbox != null ? ru.rbox : ri.rbox;
+  const a = expRead(cu), b = expRead(ci);
+  if (!a || !b) { toast('还没有解算结果——先接好电路'); return; }
+  let u = null, i = null, rbox = null;
+  [a, b].forEach(v => {
+    if (v.kind === 'u') u = v.val;
+    else if (v.kind === 'i') i = v.val;
+    else rbox = v.val;
+  });
+  if (u == null && i == null) { toast('至少选一块电表——电阻箱只提供阻值'); return; }
+  if ((u == null || u < 1e-9) && (i == null || i < 1e-9)) { toast('电表读数全为 0——检查电源/开关，交流电路先开「▶ 暂态仿真」'); return; }
   const label = (cu.label || DEFS[cu.type].name) + ' / ' + (ci.label || DEFS[ci.type].name);
-  expRows.push({ u: +u.toPrecision(6), i: +i.toPrecision(6), label, rbox: rbox == null ? null : +rbox.toPrecision(6), t: +sim.t.toFixed(3) });
+  const sd = v => v == null ? null : +v.toPrecision(6);
+  expRows.push({ u: sd(u), i: sd(i), label, rbox: sd(rbox), t: +sim.t.toFixed(3) });
   expSelRow = expRows.length - 1;
   expSave(); expRender();
-  toast('已采第 ' + expRows.length + ' 组数据（U=' + u.toFixed(3) + 'V, I=' + i.toFixed(4) + 'A' + (rbox == null ? '' : ', R箱=' + rbox.toFixed(1) + 'Ω') + '）');
-}
-function expFit() {
-  const mode = expMode(), n = expRows.length;
-  if (n < 2) return null;
-  const sI = expRows.reduce((s, r) => s + r.i, 0);
-  const sU = expRows.reduce((s, r) => s + r.u, 0);
-  const sII = expRows.reduce((s, r) => s + r.i * r.i, 0);
-  const sIU = expRows.reduce((s, r) => s + r.i * r.u, 0);
-  if (mode === 'emf') {
-    const d = n * sII - sI * sI;
-    if (Math.abs(d) < 1e-12) return null;
-    const b = (n * sIU - sI * sU) / d;        // 斜率（放电时为负）
-    const a = (sU - b * sI) / n;              // 纵轴截距 = E
-    return { type: 'emf', E: a, r: -b, b };
-  }
-  if (mode === 'resistor') {
-    if (sII < 1e-12) return null;
-    return { type: 'res', k: sIU / sII };     // 过原点最小二乘：R = ΣUI/ΣI²
-  }
-  return null;
+  const parts = [];
+  if (u != null) parts.push('U=' + u.toFixed(3) + 'V');
+  if (i != null) parts.push('I=' + i.toFixed(4) + 'A');
+  if (rbox != null) parts.push('R箱=' + rbox.toFixed(1) + 'Ω');
+  toast('已采第 ' + expRows.length + ' 组数据（' + parts.join(', ') + '）');
 }
 function expRender() {
   rebuildExpSrc();
   const tb = $('#expRows');
+  const dv = (v, d) => v == null || !isFinite(v) ? '—' : v.toFixed(d);
   tb.innerHTML = expRows.map((r, k) =>
-    `<tr data-k="${k}" class="${k === expSelRow ? 'sel' : ''}"><td>${k + 1}</td><td>${r.label}</td><td>${r.u.toFixed(3)}</td><td>${r.i.toFixed(4)}</td><td>${r.i > 1e-9 ? (r.u / r.i).toFixed(2) : '—'}</td><td>${r.rbox == null ? '—' : r.rbox.toFixed(1)}</td></tr>`).join('')
-    || '<tr><td colspan="6" class="empty">还没有数据——选好电压源/电流源后点「采一组数据」</td></tr>';
+    `<tr data-k="${k}" class="${k === expSelRow ? 'sel' : ''}"><td>${k + 1}</td><td>${r.label}</td><td>${dv(r.u, 3)}</td><td>${dv(r.i, 4)}</td><td>${(r.u != null && r.i > 1e-9) ? (r.u / r.i).toFixed(2) : '—'}</td><td>${dv(r.rbox, 1)}</td></tr>`).join('')
+    || '<tr><td colspan="6" class="empty">还没有数据——选好元件①/元件②后点「采一组数据」</td></tr>';
   tb.querySelectorAll('tr[data-k]').forEach(tr => {
     tr.onclick = () => { expSelRow = +tr.dataset.k; expRender(); };
   });
   $('#expDelRow').disabled = expSelRow < 0;
   $('#expClear').disabled = !expRows.length;
   $('#expCsv').disabled = !expRows.length;
-  const m = expMode();
-  const sm = $('#sideExpMode');
-  if (sm && sm.value !== m) sm.value = m;   // 侧栏/弹窗两处模式选择器同步
   // 右侧栏常驻列表（v1.9）
   const sl = $('#sideExpList');
   if (sl) {
     sl.innerHTML = expRows.map((r, k) =>
-      `<div data-k="${k}" style="padding:2px 5px;border-radius:5px;${k === expSelRow ? 'background:#dbeafe;' : ''}cursor:pointer">${k + 1}. <b>${r.label}</b>｜U=${r.u.toFixed(3)}V｜I=${r.i.toFixed(4)}A${r.rbox == null ? '' : '｜R箱=' + r.rbox.toFixed(1) + 'Ω'}</div>`).join('')
-      || '<div style="color:#9aa8bd">还没有数据——选好电压源/电流源后点「采一组数据」</div>';
+      `<div data-k="${k}" style="padding:2px 5px;border-radius:5px;${k === expSelRow ? 'background:#dbeafe;' : ''}cursor:pointer">${k + 1}. <b>${r.label}</b>｜${[r.u == null ? '' : 'U=' + r.u.toFixed(3) + 'V', r.i == null ? '' : 'I=' + r.i.toFixed(4) + 'A', r.rbox == null ? '' : 'R箱=' + r.rbox.toFixed(1) + 'Ω'].filter(Boolean).join('｜')}</div>`).join('')
+      || '<div style="color:#9aa8bd">还没有数据——选好元件①/元件②后点「采一组数据」</div>';
     sl.querySelectorAll('[data-k]').forEach(el2 => { el2.onclick = () => { expSelRow = +el2.dataset.k; expRender(); }; });
   }
-  $('#expHint').textContent =
-    m === 'bulb' ? '当前：伏安特性曲线——选定电压源/电流源，调节电路后每变一次点「采一组数据」；灯泡图线弯曲 = 灯丝电阻随温度变化。'
-    : m === 'resistor' ? '当前：测电阻——选定电压源/电流源，采 3–5 组点，拟合直线过原点，斜率即电阻 R。'
-    : '当前：测电源电动势和内阻——选定电压源/电流源，调节变阻器改变电流，采 5 组以上；图线纵轴截距 = E，斜率大小 = r。电阻箱只记录阻值，不参与换算。';
+  $('#expHint').textContent = '选定元件①/元件②（按元件类型自动填入 U / I / R箱 列），调节电路后点「采一组数据」；横轴/纵轴可选数据源与变换（1/x、x²、√x），图表自动描点并做线性拟合。';
   expDraw();
   expShowFit();
 }
 function expShowFit() {
-  const fit = expFit();
-  const txt = (!fit)
-    ? (expRows.length < 2 ? '（采 2 组以上数据后自动拟合）' : '')
-    : fit.type === 'emf'
-      ? `最小二乘拟合：U = ${fit.E.toFixed(3)} − ${Math.abs(fit.b).toFixed(3)}·I\n→ 电动势 E ≈ ${fit.E.toFixed(3)} V，内阻 r ≈ ${fit.r.toFixed(3)} Ω`
-      : `过原点最小二乘拟合：R = U/I = ${fit.k.toFixed(3)} Ω`;
+  const { pts, cfg } = expPlotRows();
+  const g = expFitGeneral(pts, cfg.origin);
+  const txt = g
+    ? `线性拟合 ${expAxisText(cfg.ys, cfg.yt)} = ${g.a.toPrecision(4)} × ${expAxisText(cfg.xs, cfg.xt)}`
+      + (cfg.origin ? '（过原点）' : ` + ${g.b.toPrecision(4)}`)
+    : (pts.length < 2 ? '（采 2 组以上数据后自动拟合）' : '');
   const box = $('#expFit');
   if (box) box.innerHTML = txt.replace(/\n/g, '<br>');
   const side = $('#sideExpFit');
-  const { pts, cfg } = expPlotRows();
-  const g = expFitGeneral(pts, cfg.origin);
-  let gtxt = '';
-  if (g) {
-    gtxt = `通用线性拟合 ${expAxisText(cfg.ys, cfg.yt)} = ${g.a.toPrecision(4)} × ${expAxisText(cfg.xs, cfg.xt)}`
-      + (cfg.origin ? '（过原点）' : ` + ${g.b.toPrecision(4)}`);
-  }
-  if (side) side.textContent = (txt ? txt + '\n' : '') + gtxt;
-  if (box && gtxt) box.innerHTML += '<br>' + gtxt;
+  if (side) side.textContent = txt;
 }
 function expDraw() {
   const cv = $('#expCanvas'), ctx = cv.getContext('2d');
@@ -4356,34 +4328,46 @@ function expDraw() {
   const mL = 62, mR = 20, mT = 28, mB = 50;
   const { pts, cfg } = expPlotRows();
   const fitG = expFitGeneral(pts, cfg.origin);
-  let xMax = 1e-9, yMax = 1e-9;
-  pts.forEach(p2 => { xMax = Math.max(xMax, Math.abs(p2.x)); yMax = Math.max(yMax, Math.abs(p2.y)); });
-  if (fitG) { xMax = Math.max(xMax, Math.abs(fitG.b)); }
-  xMax *= 1.12; yMax *= 1.12;
-  const X = v => mL + v / xMax * (W - mL - mR);
-  const Y = v => H - mB - v / yMax * (H - mT - mB);
+  // 量程只由实际数据决定；负截距不再把横轴撑大，数据贴近 0 时才保留 0 基线
+  const range = vals => {
+    let lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (vals.length < 2 || !isFinite(lo) || !isFinite(hi)) { lo = 0; hi = 1; }
+    if (hi - lo < 1e-12) { const d = Math.max(Math.abs(hi) * 0.1, 1e-9); lo -= d; hi += d; }
+    const span = hi - lo, pad = span * 0.1;
+    return { min: Math.min(0, lo - pad), max: Math.max(0, hi + pad) };
+  };
+  const rx = range(pts.map(p2 => p2.x)), ry = range(pts.map(p2 => p2.y));
+  const xMin = rx.min, xMax = rx.max, yMin = ry.min, yMax = ry.max;
+  const dec = span => span < 0.01 ? 4 : span < 1 ? 3 : span < 10 ? 2 : 1;
+  const X = v => mL + (v - xMin) / (xMax - xMin) * (W - mL - mR);
+  const Y = v => H - mB - (v - yMin) / (yMax - yMin) * (H - mT - mB);
   ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.moveTo(mL, mT - 6); ctx.lineTo(mL, H - mB); ctx.lineTo(W - mR, H - mB); ctx.stroke();
   ctx.font = '12px sans-serif';
   for (let gd = 0; gd <= 5; gd++) {
-    const xv = xMax * gd / 5, yv = yMax * gd / 5;
+    const xv = xMin + (xMax - xMin) * gd / 5, yv = yMin + (yMax - yMin) * gd / 5;
     ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(X(xv), mT); ctx.lineTo(X(xv), H - mB); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(mL, Y(yv)); ctx.lineTo(W - mR, Y(yv)); ctx.stroke();
     ctx.fillStyle = '#334155'; ctx.textAlign = 'center';
-    ctx.fillText(xv.toFixed(xMax < 0.01 ? 4 : xMax < 1 ? 3 : xMax < 10 ? 2 : 1), X(xv), H - mB + 16);
+    ctx.fillText(xv.toFixed(dec(xMax - xMin)), X(xv), H - mB + 16);
     ctx.textAlign = 'right';
-    ctx.fillText(yv.toFixed(yMax < 0.01 ? 4 : yMax < 1 ? 3 : yMax < 10 ? 2 : 1), mL - 6, Y(yv) + 4);
+    ctx.fillText(yv.toFixed(dec(yMax - yMin)), mL - 6, Y(yv) + 4);
   }
   ctx.fillStyle = '#334155'; ctx.textAlign = 'left';
   ctx.fillText(expAxisText(cfg.xs, cfg.xt), mL, H - 8);
   ctx.save(); ctx.translate(14, mT + 20); ctx.rotate(-Math.PI / 2);
   ctx.fillText(expAxisText(cfg.ys, cfg.yt), 0, 0); ctx.restore();
-  const mode = expMode();
   ctx.fillStyle = '#0f172a'; ctx.font = 'bold 13px sans-serif';
-  ctx.fillText(mode === 'bulb' ? '伏安特性曲线（U-I）' : mode === 'resistor' ? '测电阻：R = U/I' : '测电源电动势和内阻：U = E − rI', mL, 16);
+  ctx.fillText(expAxisText(cfg.ys, cfg.yt) + ' — ' + expAxisText(cfg.xs, cfg.xt), mL, 16);
   if (fitG) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(mL, mT, W - mL - mR, H - mT - mB); ctx.clip();
     ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(X(0), Y(fitG.b)); ctx.lineTo(X(xMax), Y(fitG.a * xMax + fitG.b)); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(X(xMin), Y(fitG.a * xMin + fitG.b));
+    ctx.lineTo(X(xMax), Y(fitG.a * xMax + fitG.b));
+    ctx.stroke();
+    ctx.restore();
   }
   pts.forEach((p2) => {
     ctx.fillStyle = p2.k === expSelRow ? '#f472b6' : '#2563eb';
@@ -4392,29 +4376,24 @@ function expDraw() {
   });
 }
 function expCsv() {
-  const m = expMode(), fit = expFit();
-  const head = m === 'emf' ? '序号,元件,路端电压U/V,电流I/A,电阻箱R/Ω' : '序号,元件,U/V,I/A,R=U/I/Ω,电阻箱R/Ω';
+  const head = '序号,元件,U/V,I/A,R=U/I/Ω,电阻箱R/Ω';
   const lines = expRows.map((r, k) => {
-    const rr = r.i > 1e-9 ? (r.u / r.i).toFixed(4) : '';
-    return `${k + 1},${r.label},${r.u},${r.i},${rr},${r.rbox == null ? '' : r.rbox}`;
+    const rr = (r.u != null && r.i > 1e-9) ? (r.u / r.i).toFixed(4) : '';
+    return `${k + 1},${r.label},${r.u == null ? '' : r.u},${r.i == null ? '' : r.i},${rr},${r.rbox == null ? '' : r.rbox}`;
   });
   let tail = '';
-  if (fit && fit.type === 'emf') tail = `\n拟合结果,E=${fit.E.toFixed(4)}V,r=${fit.r.toFixed(4)}Ω`;
-  if (fit && fit.type === 'res') tail = `\n拟合结果,R=${fit.k.toFixed(4)}Ω`;
   const a = document.createElement('a');
   a.href = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(head + '\n' + lines.join('\n') + tail);
   a.download = '实验数据.csv';
   a.click();
-  toast('已导出 CSV（含拟合结果）');
+  toast('已导出 CSV（原始数据）');
 }
 function initExp() {
   expLoad();
   $('#btnExp').onclick = () => { $('#expModal').classList.add('open'); expRender(); };
   $('#expClose').onclick = () => $('#expModal').classList.remove('open');
-  $('#expMode').onchange = expRender;
-  $('#sideExpMode').onchange = () => { $('#expMode').value = $('#sideExpMode').value; expRender(); };
   ['#expUSrc', '#expISrc', '#sideExpUSrc', '#sideExpISrc'].forEach(sel => {
-    const e = $(sel); if (e) e.onchange = expSyncSrc;
+    const e = $(sel); if (e) e.onchange = () => expSyncSrc(sel);
   });
   [['#expXSrc', '#sideExpXSrc'], ['#expXTrans', '#sideExpXTrans'], ['#expYSrc', '#sideExpYSrc'], ['#expYTrans', '#sideExpYTrans']].forEach(pair => {
     [pair[0], pair[1]].forEach(sel => {
